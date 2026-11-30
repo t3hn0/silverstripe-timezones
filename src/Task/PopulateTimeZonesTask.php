@@ -9,6 +9,8 @@ use SilverStripe\Dev\Debug;
 use SilverStripe\Control\Controller;
 use SilverStripe\ORM\DatabaseAdmin;
 use SilverStripe\ORM\DB;
+use SilverStripe\PolyExecution\PolyOutput;
+use Symfony\Component\Console\Input\InputInterface;
 
 /**
  * Populates the default values for the time zones
@@ -25,14 +27,16 @@ class PopulateTimeZonesTask extends MigrationTask
     /**
      * @var string
      */
-    protected $title = 'Populate time zones';
+    protected string $title = 'Populate time zones';
 
     /**
      * @var string
      */
-    protected $description = 'Populates the default values for the time zones';
+    protected static string $description = 'Populates the default values for the time zones';
 
-    private static $segment = 'PopulateTimeZonesTask';
+    protected static string $commandName = 'PopulateTimeZonesTask';
+
+    private ?PolyOutput $output = null;
 
     /**
      * replacement values for the time zones string
@@ -47,13 +51,13 @@ class PopulateTimeZonesTask extends MigrationTask
     /**
      * {@inheritdoc}
      */
-    public function run($request)
+    protected function execute(InputInterface $input, PolyOutput $output): int
     {
-        // Workaround for bug in MigrationTask::run(). Will be removed later on
-        if ($request->getVar('Direction') == 'down') {
-            $this->down();
-        } else {
-            $this->up();
+        $this->output = $output;
+        try {
+            return parent::execute($input, $output);
+        } finally {
+            $this->output = null;
         }
     }
 
@@ -118,7 +122,7 @@ class PopulateTimeZonesTask extends MigrationTask
     {
         // Assumption is that if the first one ($example) doesn't match (anymore) we need to refresh all.
         $example = TimeZoneData::get()->first();
-        return ($example->Title != $example->prepareTitle());
+        return $example && $example->Title != $example->prepareTitle();
     }
 
     /**
@@ -143,7 +147,9 @@ class PopulateTimeZonesTask extends MigrationTask
      */
     protected function message($text)
     {
-        if (Controller::curr() instanceof DatabaseAdmin) {
+        if ($this->output) {
+            $this->output->writeln($text);
+        } elseif (Controller::curr() instanceof DatabaseAdmin) {
             DB::alteration_message($text, 'obsolete');
         } else {
             Debug::message($text);

@@ -2,9 +2,11 @@
 
 namespace Spekulatius\TimeZones\Forms;
 
+use InvalidArgumentException;
 use SilverStripe\Forms\DropdownField;
+use SilverStripe\Forms\Form;
 use Spekulatius\TimeZones\Model\TimeZoneData;
-use SilverStripe\ORM\SS_List;
+use SilverStripe\Model\List\SS_List;
 
 /**
  * Provides a field for the time zones.
@@ -21,7 +23,7 @@ class TimeZoneField extends DropdownField
     protected $extraClasses = ['dropdown'];
 
     /**
-     * @throws Exception
+     * @throws InvalidArgumentException
      *
      * @param string $name
      * @param string $title = null
@@ -29,14 +31,14 @@ class TimeZoneField extends DropdownField
      * @param string $value = ''
      * @param Form $form = null
      * @param string $emptyString = null
-     * @return FormField|false
      */
     public function __construct($name, $title = null, $source = null, $value = '', $form = null, $emptyString = null)
     {
         // if a source is given it should be a SS_List of TimeZone objects
         if (!is_null($source) && !is_a($source, SS_List::class)) {
-            throw new Exception('$source must be null to use the provided values, or an SS_List of TimeZone objects');
-            return false;
+            throw new InvalidArgumentException(
+                '$source must be null to use the provided values, or an SS_List of TimeZoneData objects'
+            );
         }
 
         // if no source has been defined we assume the default time zones will be used
@@ -49,20 +51,21 @@ class TimeZoneField extends DropdownField
             'Identifier' => date_default_timezone_get()
         ])->first();
 
-        if ($defaultTZ) {
-            if (!$emptyString) {
-                parent::setEmptyString($defaultTZ->Title);
-            }
-        }
-
-        // leave the actual field
-        return parent::__construct(
+        parent::__construct(
             $name,
             $title,
             $source->sort('Title')->map('Identifier', 'Title'),
-            $value,
-            $form,
-            $emptyString
+            $value
         );
+
+        if ($form !== null) {
+            $this->setForm($form);
+        }
+
+        if ($emptyString !== null) {
+            $this->setEmptyString($emptyString);
+        } elseif ($defaultTZ) {
+            $this->setEmptyString($defaultTZ->Title);
+        }
     }
 }
