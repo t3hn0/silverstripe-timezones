@@ -1,26 +1,47 @@
 # [SilverStripe Time zones FormField module](https://github.com/spekulatius/silverstripe-timezones)
 
-[![Build Status](https://api.travis-ci.org/spekulatius/silverstripe-timezones.svg?branch=master)](https://travis-ci.org/spekulatius/silverstripe-timezones) [![Latest Stable Version](https://poser.pugx.org/spekulatius/silverstripe-timezones/version.svg)](https://github.com/spekulatius/silverstripe-timezones/releases) [![Latest Unstable Version](https://poser.pugx.org/spekulatius/silverstripe-timezones/v/unstable.svg)](https://packagist.org/packages/spekulatius/silverstripe-timezones) [![Scrutinizer Code Quality](https://img.shields.io/scrutinizer/g/spekulatius/silverstripe-timezones.svg)](https://scrutinizer-ci.com/g/spekulatius/silverstripe-timezones?branch=master) [![Total Downloads](https://poser.pugx.org/spekulatius/silverstripe-timezones/downloads.svg)](https://packagist.org/packages/spekulatius/silverstripe-timezones) [![License](https://poser.pugx.org/spekulatius/silverstripe-timezones/license.svg)](https://github.com/spekulatius/silverstripe-timezones/blob/master/license.md)
+This fork maintains the module for Silverstripe 6. The Composer package name and
+PHP namespaces remain unchanged.
 
 Provides a reusable model and data of the time zones worldwide. In addition a
 dropdown field for a time zones selection is included.
 
 ### Requirements
 
-* SilverStripe Framework 4.0
+* PHP 8.3 or later within PHP 8.x
+* Silverstripe Framework 6.x
 
 ### Installation
 
-For the installation you can either download the package, unzip it into your
-project directory and run dev build manually or run the following commands in
-your project directory:
+After the changes have been pushed to this fork's `2` branch, run the following
+commands in your project directory:
 
 ```
-composer require spekulatius/silverstripe-timezones
-./vendor/bin/sake dev/build
+composer config repositories.timezones vcs https://github.com/t3hn0/silverstripe-timezones.git
+composer require spekulatius/silverstripe-timezones:2.x-dev
+./vendor/bin/sake db:build
 ```
 
-The data will automatically populated on dev build.
+The data is automatically populated during the database build. The task only adds
+time zones when its table is empty; subsequent runs refresh titles if the first
+record's title no longer matches its configured format.
+
+You can also run the population task explicitly:
+
+```sh
+./vendor/bin/sake tasks:PopulateTimeZonesTask
+```
+
+To disable automatic population, add the following to your application configuration:
+
+```yaml
+Spekulatius\TimeZones\Task\PopulateTimeZonesTask:
+  run_during_dev_build: false
+```
+
+The migration also supports `--direction=down`, which deletes all module time zone
+records. Database field values storing time zone identifiers are not updated by
+this operation.
 
 ### Provided Data
 
@@ -40,39 +61,19 @@ use Spekulatius\TimeZones\Forms\TimeZoneField;
 
 class MyPage extends Page
 {
-    /**
-     * @var array
-     */
-    private static $db = array(
+    private static $db = [
         'UserTimeZone' => TimeZone::class
-    );
-
-    /**
-     * @return FieldList
-     */
-    public function getCMSFields()
-    {
-        $fields = parent::getCMSFields();
-
-        // ...
-
-        $fields->addFieldToTab(
-            'Root.Main',
-            TimeZoneField::create(
-                'TimeZone',
-                'My time zone'
-            )
-        );
-
-        return $fields;
-    }
+    ];
 }
 ```
+
+The database field automatically scaffolds a `TimeZoneField` in the CMS. You can
+also create the dropdown directly with `TimeZoneField::create('UserTimeZone')`.
 
 ### Format of time zone
 
 You can change the default format of the time zone in the dropdown menu by
-creating a file `mysite/_config/timezone.yml` and adding e.g.
+creating a file `app/_config/timezone.yml` and adding e.g.
 
 ```
 SilverStripe\Core\Injector\Injector:
@@ -83,6 +84,26 @@ SilverStripe\Core\Injector\Injector:
 
 You can use 'Name', 'Region' and 'Identifier' in the string and it will be
 replaced proper.
+
+### Tests
+
+Install development dependencies with `composer install`. Configure a dedicated
+MySQL or MariaDB test server through Silverstripe's `SS_DATABASE_*` environment
+variables, then run:
+
+```sh
+composer test
+composer lint
+```
+
+The database user must be allowed to create and drop databases. `SapphireTest`
+creates temporary test databases. Use a separate test server for local runs.
+The tests cover population, repeated runs, title rebuilding, deletion, automatic
+population configuration, title formatting, dropdown options and field scaffolding.
+
+When using dependencies from a separate test project, set `TIMEZONES_TEST_AUTOLOAD`
+to that project's absolute `vendor/autoload.php` path and run PHPUnit from that
+project, passing this module's `phpunit.xml.dist` via `-c`.
 
     * [Future ideas/development, issues](https://github.com/spekulat/silverstripe-timezones/issues),
     * [Contributing](https://github.com/spekulat/silverstripe-timezones/blob/master/CONTRIBUTING.md),

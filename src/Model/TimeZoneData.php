@@ -54,7 +54,7 @@ class TimeZoneData extends DataObject
 
         // replace the placeholders with actual data
         foreach (array_keys(self::$db) as $key) {
-            $title = str_ireplace('%' . $key, $this->$key, $title);
+            $title = str_ireplace('%' . $key, (string) $this->$key, $title);
         }
 
         return $title;
